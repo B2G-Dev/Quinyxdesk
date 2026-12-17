@@ -63,6 +63,17 @@ def get_version():
     return ''
 
 
+def get_deb_version():
+    # Cargo.toml holds the RustDesk base version, which peers see, so it does not move with app
+    # releases. The package follows the app version instead; epoch 1 keeps it above the debs
+    # already shipped with the Cargo version (1.4.8, 1.5.1).
+    with open(os.path.join(REPO_ROOT, 'flutter', 'pubspec.yaml'), encoding='utf-8') as fh:
+        for line in fh:
+            if line.startswith('version:'):
+                return '1:' + line.split(':', 1)[1].strip()
+    raise Exception('version not found in flutter/pubspec.yaml')
+
+
 def parse_rc_features(feature):
     available_features = {}
     apply_features = {}
@@ -776,7 +787,7 @@ def build_flutter_deb(version, features):
         stage_libdrmtap_into_deb(build_libdrmtap_so())
 
     system2('mkdir -p tmpdeb/DEBIAN')
-    generate_control_file(version)
+    generate_control_file(get_deb_version())
     if ships_so:
         retarget_control_to_drm_variant()
     system2('cp -a ../res/DEBIAN/* tmpdeb/DEBIAN/')

@@ -10,7 +10,9 @@ StartupNotify=true
 Categories=Network;RemoteAccess;GTK;
 Keywords=internet;linux;dart;rust;remote-control;p2p;teamviewer;rust-lang;rdp;remote-desktop;vnc;
 Actions=new-window;
-StartupWMClass=quinyxdesk
+# On Wayland the main window's app_id is APPLICATION_ID (flutter/linux/CMakeLists.txt); X11 still
+# matches this file by its name, quinyxdesk.
+StartupWMClass=com.carriez.flutter_hbb
 
 X-Desktop-File-Install-Version=0.23
 
