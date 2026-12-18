@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common/widgets/address_book.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/my_group.dart';
+import 'package:flutter_hbb/common/widgets/peer_group_actions.dart';
 import 'package:flutter_hbb/common/widgets/peers_view.dart';
 import 'package:flutter_hbb/common/widgets/peer_card.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -239,25 +240,60 @@ class _PeerTabPageState extends State<PeerTabPage>
     return PeerViewDropdown();
   }
 
-  Widget _createGroupByName() {
-    return Obx(() => _hoverAction(
-          context: context,
-          toolTip: peerGroupByName.isTrue
-              ? 'Mostrar sem grupos'
-              : 'Agrupar pelo início do nome, como "S Maria - Recepção"',
-          child: Icon(
+  Widget _createGroupsMenu() {
+    final style = TextStyle(
+        color: Theme.of(context).textTheme.titleLarge?.color,
+        fontSize: MenuConfig.fontSize,
+        fontWeight: FontWeight.normal);
+    var menuPos = RelativeRect.fromLTRB(0, 0, 0, 0);
+    // The menu is gone by the time an item's onTap runs: open what follows after it.
+    later(Future<void> Function() action) =>
+        () => Future.delayed(Duration.zero, action);
+    return _hoverAction(
+      context: context,
+      toolTip: 'Grupos e equipamentos',
+      child: Obx(() => Icon(
             peerGroupByName.isTrue
                 ? Icons.folder_copy
                 : Icons.folder_copy_outlined,
             size: 18,
+          )),
+      onTapDown: (details) {
+        final x = details.globalPosition.dx;
+        final y = details.globalPosition.dy;
+        menuPos = RelativeRect.fromLTRB(x, y, x, y);
+      },
+      onTap: () => showMenu(
+        context: context,
+        position: menuPos,
+        elevation: 8,
+        items: <PopupMenuEntry<void>>[
+          CheckedPopupMenuItem(
+            height: 36,
+            checked: peerGroupByName.isTrue,
+            onTap: () {
+              peerGroupByName.toggle();
+              bind.setLocalFlutterOption(
+                  k: kOptionPeerGroupByName,
+                  v: peerGroupByName.isTrue ? 'Y' : 'N');
+            },
+            child: Text('Mostrar por grupos', style: style),
           ),
-          onTap: () {
-            peerGroupByName.toggle();
-            bind.setLocalFlutterOption(
-                k: kOptionPeerGroupByName,
-                v: peerGroupByName.isTrue ? 'Y' : 'N');
-          },
-        ));
+          const PopupMenuDivider(),
+          if (isDesktop)
+            PopupMenuItem(
+              height: 36,
+              onTap: later(exportDevices),
+              child: Text('Exportar equipamentos...', style: style),
+            ),
+          PopupMenuItem(
+            height: 36,
+            onTap: later(importDevices),
+            child: Text('Importar equipamentos...', style: style),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _createMultiSelection() {
@@ -388,6 +424,7 @@ class _PeerTabPageState extends State<PeerTabPage>
             children: [
               deleteSelection(),
               addSelectionToFav(),
+              moveSelectionToGroup(),
               addSelectionToAb(),
               editSelectionTags(),
             ],
@@ -420,6 +457,7 @@ class _PeerTabPageState extends State<PeerTabPage>
                 for (var p in peers) {
                   await bind.mainRemovePeer(id: p.id);
                 }
+                await forgetPeerGroups(peers.map((p) => p.id));
                 bind.mainLoadRecentPeers();
                 break;
               case 1:
@@ -472,6 +510,23 @@ class _PeerTabPageState extends State<PeerTabPage>
           showToast(translate('Successful'));
         },
         child: Icon(PeerTabModel.icons[PeerTabIndex.fav.index]),
+      ).marginOnly(left: !(isDesktop || isWebDesktop) ? 11 : 6),
+    );
+  }
+
+  Widget moveSelectionToGroup() {
+    final model = Provider.of<PeerTabModel>(context);
+    final local = [PeerTabIndex.recent, PeerTabIndex.fav, PeerTabIndex.lan];
+    return Offstage(
+      offstage: !local.any((tab) => tab.index == model.currentTab),
+      child: _hoverAction(
+        context: context,
+        toolTip: 'Mover para grupo',
+        onTap: () {
+          showPeerGroupDialog(model.selectedPeers.map((p) => p.id).toList());
+          model.setMultiSelectionMode(false);
+        },
+        child: Icon(Icons.drive_file_move_outline),
       ).marginOnly(left: !(isDesktop || isWebDesktop) ? 11 : 6),
     );
   }
@@ -606,7 +661,7 @@ class _PeerTabPageState extends State<PeerTabPage>
         child: _createMultiSelection(),
       ),
       _createPeerViewTypeSwitch(context),
-      _createGroupByName(),
+      _createGroupsMenu(),
       Offstage(
         offstage: model.currentTab == PeerTabIndex.recent.index,
         child: PeerSortDropdown(),
@@ -678,7 +733,7 @@ class _PeerTabPageState extends State<PeerTabPage>
     ];
     final List<Widget> dynamicActions = [
       if (model.currentTabCachedPeers.isNotEmpty) _createMultiSelection(),
-      _createGroupByName(),
+      _createGroupsMenu(),
       if (model.currentTab != PeerTabIndex.recent.index) PeerSortDropdown(),
       if (_showWebConsole(model)) _openWebConsole(),
       if (model.currentTab == PeerTabIndex.ab.index) _toggleTags()

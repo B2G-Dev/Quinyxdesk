@@ -19,6 +19,7 @@ import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
 import '../peer_groups.dart';
 import 'peer_card.dart';
+import 'peer_group_actions.dart';
 
 typedef PeerFilter = bool Function(Peer peer);
 typedef PeerCardBuilder = Widget Function(Peer peer);
@@ -66,7 +67,7 @@ RxString get peerSort {
 // list for listener
 RxList<RxString> get obslist => [peerSearchText, peerSort].obs;
 
-/// for peer grouping by name ("S Maria - Recepção" in "S Maria"), global obs value, on by default
+/// whether peers show under their groups, global obs value, on by default
 RxBool? _peerGroupByName;
 RxBool get peerGroupByName {
   _peerGroupByName ??=
@@ -304,19 +305,19 @@ class _PeersViewState extends State<_PeersView>
                           return buildOnePeer(peers[index], false);
                         }));
 
-            // Without a single "<group> - " name the view is the flat one above, grouping or not.
-            // The grouped view caches the peers it shows, in its order, for shift and select
-            // all; turning grouping off must put the flat list back.
-            final groups = groupByName(peers, _groupingName);
-            final Widget view = groups.any((g) => g.name != null)
-                ? Obx(() {
-                    if (peerGroupByName.isTrue) {
-                      return _buildGroupedPeers(groups, buildOnePeer);
-                    }
-                    gFFI.peerTabModel.setCurrentTabCachedPeers(peers);
-                    return child;
-                  })
-                : child;
+            // With no peer in a group, or grouping off, the view is the flat one above. The
+            // grouped view caches the peers it shows, in its order, for shift and select all, so
+            // the flat one puts its own list back.
+            final Widget view = Obx(() {
+              if (peerGroupByName.isTrue) {
+                final groups = groupPeers(peers, (Peer p) => peerGroups[p.id]);
+                if (groups.any((g) => g.name != null)) {
+                  return _buildGroupedPeers(groups, buildOnePeer);
+                }
+              }
+              gFFI.peerTabModel.setCurrentTabCachedPeers(peers);
+              return child;
+            });
 
             if (updateEvent == UpdateEvent.load) {
               _curPeers.clear();
@@ -336,10 +337,6 @@ class _PeersViewState extends State<_PeersView>
 
     return body;
   }
-
-  // The name given in "Rename", or the host name of a peer never renamed.
-  static String _groupingName(Peer peer) =>
-      peer.alias.isNotEmpty ? peer.alias : peer.hostname;
 
   // Each group's header, then its cards unless collapsed. Rows are built lazily, as in the flat
   // views: one card per row in list view, one line of cards per row in grid and tile views.
@@ -401,23 +398,41 @@ class _PeersViewState extends State<_PeersView>
       onTap: () => collapsed
           ? collapsedPeerGroups.remove(group.key)
           : collapsedPeerGroups.add(group.key),
-      child: Row(
-        children: [
-          Icon(collapsed ? Icons.chevron_right : Icons.expand_more,
-              size: 20, color: color),
-          Flexible(
-            child: Text(
-              group.name ?? 'Sem grupo',
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontWeight: FontWeight.bold, color: color),
-            ),
-          ),
-          Text(
-            ' (${group.items.length})',
-            style: TextStyle(color: Theme.of(context).hintColor),
-          ),
-        ],
-      ).paddingSymmetric(vertical: 6),
+      child: SizedBox(
+          height: 40,
+          child: Row(
+            children: [
+              Icon(collapsed ? Icons.chevron_right : Icons.expand_more,
+                  size: 20, color: color),
+              Flexible(
+                child: Text(
+                  group.name ?? 'Sem grupo',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontWeight: FontWeight.bold, color: color),
+                ),
+              ),
+              Text(
+                ' (${group.items.length})',
+                style: TextStyle(color: Theme.of(context).hintColor),
+              ),
+              if (group.name != null)
+                PopupMenuButton<void Function()>(
+                  tooltip: 'Opções do grupo',
+                  icon: Icon(Icons.more_vert, size: 18, color: color),
+                  onSelected: (action) => action(),
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: () => showRenamePeerGroupDialog(group),
+                      child: const Text('Renomear grupo'),
+                    ),
+                    PopupMenuItem(
+                      value: () => showUngroupDialog(group),
+                      child: const Text('Desfazer grupo'),
+                    ),
+                  ],
+                ),
+            ],
+          )),
     );
   }
 
