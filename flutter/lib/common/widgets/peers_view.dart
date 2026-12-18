@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:math' as math;
 
 import 'package:dynamic_layouts/dynamic_layouts.dart';
 import 'package:flutter/foundation.dart';
@@ -16,6 +17,7 @@ import 'package:window_manager/window_manager.dart';
 import '../../common.dart';
 import '../../models/peer_model.dart';
 import '../../models/platform_model.dart';
+import '../peer_groups.dart';
 import 'peer_card.dart';
 
 typedef PeerFilter = bool Function(Peer peer);
@@ -63,6 +65,17 @@ RxString get peerSort {
 
 // list for listener
 RxList<RxString> get obslist => [peerSearchText, peerSort].obs;
+
+/// for peer grouping by name ("S Maria - Recepção" in "S Maria"), global obs value, on by default
+RxBool? _peerGroupByName;
+RxBool get peerGroupByName {
+  _peerGroupByName ??=
+      (bind.getLocalFlutterOption(k: kOptionPeerGroupByName) != 'N').obs;
+  return _peerGroupByName!;
+}
+
+/// Keys of the groups collapsed while the app runs.
+final collapsedPeerGroups = RxSet<String>();
 
 final peerSearchTextController =
     TextEditingController(text: peerSearchText.value);
@@ -291,12 +304,26 @@ class _PeersViewState extends State<_PeersView>
                           return buildOnePeer(peers[index], false);
                         }));
 
+            // Without a single "<group> - " name the view is the flat one above, grouping or not.
+            // The grouped view caches the peers it shows, in its order, for shift and select
+            // all; turning grouping off must put the flat list back.
+            final groups = groupByName(peers, _groupingName);
+            final Widget view = groups.any((g) => g.name != null)
+                ? Obx(() {
+                    if (peerGroupByName.isTrue) {
+                      return _buildGroupedPeers(groups, buildOnePeer);
+                    }
+                    gFFI.peerTabModel.setCurrentTabCachedPeers(peers);
+                    return child;
+                  })
+                : child;
+
             if (updateEvent == UpdateEvent.load) {
               _curPeers.clear();
               _curPeers.addAll(peers.map((e) => e.id));
               _queryOnlines(true);
             }
-            return child;
+            return view;
           } else {
             return const Center(
               child: CircularProgressIndicator(),
@@ -308,6 +335,90 @@ class _PeersViewState extends State<_PeersView>
     }, obslist);
 
     return body;
+  }
+
+  // The name given in "Rename", or the host name of a peer never renamed.
+  static String _groupingName(Peer peer) =>
+      peer.alias.isNotEmpty ? peer.alias : peer.hostname;
+
+  // Each group's header, then its cards unless collapsed. Rows are built lazily, as in the flat
+  // views: one card per row in list view, one line of cards per row in grid and tile views.
+  Widget _buildGroupedPeers(List<PeerGroup<Peer>> groups,
+      Widget Function(Peer peer, bool isPortrait) buildOnePeer) {
+    return Obx(() {
+      final isPortrait = stateGlobal.isPortrait.isTrue;
+      final isList = isPortrait || peerCardUiType.value == PeerUiType.list;
+      // A search shows every match, collapsed group or not.
+      final searching = peerSearchText.value.trim().isNotEmpty;
+      final collapsed = {
+        for (final group in groups)
+          if (!searching && collapsedPeerGroups.contains(group.key)) group.key
+      };
+      final shown = [
+        for (final group in groups)
+          if (!collapsed.contains(group.key)) ...group.items
+      ];
+      // Shift selects a range in this order, and select all takes this list: what is on screen.
+      gFFI.peerTabModel.setCurrentTabCachedPeers(shown);
+      return LayoutBuilder(builder: (context, constraints) {
+        // Grid and tile cards are 220 wide, as `buildOnePeer` sizes them.
+        final perLine =
+            math.max(1, (constraints.maxWidth + space) ~/ (220 + space));
+        final rows = <Widget Function()>[];
+        for (final group in groups) {
+          final isCollapsed = collapsed.contains(group.key);
+          rows.add(() => _buildGroupHeader(group, isCollapsed));
+          if (isCollapsed) continue;
+          if (isList) {
+            rows.addAll(group.items.map((peer) => () =>
+                buildOnePeer(peer, isPortrait).marginOnly(
+                    right: isPortrait ? 0 : space,
+                    top: space / 2,
+                    bottom: space / 2)));
+          } else {
+            for (var i = 0; i < group.items.length; i += perLine) {
+              final line = group.items
+                  .sublist(i, math.min(i + perLine, group.items.length));
+              rows.add(() => Wrap(
+                    spacing: space,
+                    children:
+                        line.map((peer) => buildOnePeer(peer, false)).toList(),
+                  ).marginOnly(bottom: space / 2));
+            }
+          }
+        }
+        return ListView.builder(
+          itemCount: rows.length,
+          itemBuilder: (BuildContext context, int index) => rows[index](),
+        );
+      });
+    });
+  }
+
+  Widget _buildGroupHeader(PeerGroup<Peer> group, bool collapsed) {
+    final color = Theme.of(context).textTheme.titleLarge?.color;
+    return InkWell(
+      onTap: () => collapsed
+          ? collapsedPeerGroups.remove(group.key)
+          : collapsedPeerGroups.add(group.key),
+      child: Row(
+        children: [
+          Icon(collapsed ? Icons.chevron_right : Icons.expand_more,
+              size: 20, color: color),
+          Flexible(
+            child: Text(
+              group.name ?? 'Sem grupo',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontWeight: FontWeight.bold, color: color),
+            ),
+          ),
+          Text(
+            ' (${group.items.length})',
+            style: TextStyle(color: Theme.of(context).hintColor),
+          ),
+        ],
+      ).paddingSymmetric(vertical: 6),
+    );
   }
 
   var _queryInterval = const Duration(seconds: 20);

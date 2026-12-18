@@ -239,6 +239,27 @@ class _PeerTabPageState extends State<PeerTabPage>
     return PeerViewDropdown();
   }
 
+  Widget _createGroupByName() {
+    return Obx(() => _hoverAction(
+          context: context,
+          toolTip: peerGroupByName.isTrue
+              ? 'Mostrar sem grupos'
+              : 'Agrupar pelo início do nome, como "S Maria - Recepção"',
+          child: Icon(
+            peerGroupByName.isTrue
+                ? Icons.folder_copy
+                : Icons.folder_copy_outlined,
+            size: 18,
+          ),
+          onTap: () {
+            peerGroupByName.toggle();
+            bind.setLocalFlutterOption(
+                k: kOptionPeerGroupByName,
+                v: peerGroupByName.isTrue ? 'Y' : 'N');
+          },
+        ));
+  }
+
   Widget _createMultiSelection() {
     final textColor = Theme.of(context).textTheme.titleLarge?.color;
     final model = Provider.of<PeerTabModel>(context);
@@ -585,6 +606,7 @@ class _PeerTabPageState extends State<PeerTabPage>
         child: _createMultiSelection(),
       ),
       _createPeerViewTypeSwitch(context),
+      _createGroupByName(),
       Offstage(
         offstage: model.currentTab == PeerTabIndex.recent.index,
         child: PeerSortDropdown(),
@@ -656,6 +678,7 @@ class _PeerTabPageState extends State<PeerTabPage>
     ];
     final List<Widget> dynamicActions = [
       if (model.currentTabCachedPeers.isNotEmpty) _createMultiSelection(),
+      _createGroupByName(),
       if (model.currentTab != PeerTabIndex.recent.index) PeerSortDropdown(),
       if (_showWebConsole(model)) _openWebConsole(),
       if (model.currentTab == PeerTabIndex.ab.index) _toggleTags()
