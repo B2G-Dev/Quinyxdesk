@@ -79,7 +79,7 @@ lazy_static::lazy_static! {
     pub static ref OVERWRITE_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(baked_overwrite_settings());
     pub static ref DEFAULT_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
     pub static ref OVERWRITE_DISPLAY_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
-    pub static ref DEFAULT_LOCAL_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
+    pub static ref DEFAULT_LOCAL_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(baked_default_local_settings());
     pub static ref OVERWRITE_LOCAL_SETTINGS: RwLock<HashMap<String, String>> = Default::default();
     // Preset permanent password, baked as a salted hash of the PRESET_PASSWORD secret (see build.rs).
     pub static ref HARD_SETTINGS: RwLock<HashMap<String, String>> = RwLock::new(baked_hard_settings());
@@ -160,6 +160,16 @@ fn baked_default_settings() -> HashMap<String, String> {
         );
     }
     m
+}
+
+// A self-hosted server leaves UDP and IPv6 punching off unless set (`get_local_option` in
+// src/common.rs), because the stock hbbs drops their fields. QuinyxDesk-Server forwards them,
+// so the controller offers both by default; the settings can still turn them off.
+fn baked_default_local_settings() -> HashMap<String, String> {
+    HashMap::from([
+        ("enable-udp-punch".to_owned(), "Y".to_owned()),
+        ("enable-ipv6-punch".to_owned(), "Y".to_owned()),
+    ])
 }
 
 #[cfg(target_os = "android")]
