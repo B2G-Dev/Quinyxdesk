@@ -31,7 +31,7 @@ Acesso remoto da Quinyx Company para lousas, mesas digitais e computadores. É u
 | Windows | **Meu Build Windows** ([meu-windows.yml](.github/workflows/meu-windows.yml)) | `quinyxdesk-1.1.0-x86_64.exe` (portátil) e/ou `.msi` |
 | Linux | **Meu Build Linux** ([meu-linux.yml](.github/workflows/meu-linux.yml)) | `quinyxdesk-1.1.0-amd64.deb` (Ubuntu 24.04 e 26.04) |
 
-Os builds de produção saem **somente** por esses workflows, executados manualmente em *Actions › Run workflow*. Os demais workflows (`flutter-*.yml`, `ci.yml` etc.) vieram do RustDesk e não são usados.
+Os builds de produção saem **somente** por esses workflows, executados manualmente em *Actions › Run workflow*. O `bridge.yml` (Build flutter-rust-bridge) é chamado pelos três e não roda sozinho.
 
 ## Secrets do build
 
