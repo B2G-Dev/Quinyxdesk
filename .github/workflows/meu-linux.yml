@@ -42,10 +42,10 @@ jobs:
 
   build-linux:
     needs: [check-secrets, generate-bridge]
-    name: build linux deb (ubuntu 26.04 / amd64)
+    name: build linux deb (ubuntu 24.04 / amd64)
     runs-on: ubuntu-24.04
-    # Compila dentro do próprio Ubuntu 26.04: glibc/GTK do .deb batem com o alvo.
-    container: ubuntu:26.04
+    # Compila no Ubuntu 24.04: a glibc mais antiga faz o mesmo .deb rodar no 24.04 e no 26.04.
+    container: ubuntu:24.04
     steps:
       # git/curl/tar precisam existir antes do checkout e do cache.
       - name: Install prerequisites
@@ -120,15 +120,15 @@ jobs:
       - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
         with:
           prefix-key: meu-rustdesk-linux
-          key: x86_64-unknown-linux-gnu
+          key: x86_64-unknown-linux-gnu-u2404
 
       - name: Cache vcpkg binary packages
         uses: actions/cache@v4
         with:
           path: /opt/vcpkg-cache
-          key: vcpkg-x64-linux-u2604-${{ env.VCPKG_COMMIT_ID }}-${{ hashFiles('vcpkg.json', 'res/vcpkg/**') }}
+          key: vcpkg-x64-linux-u2404-${{ env.VCPKG_COMMIT_ID }}-${{ hashFiles('vcpkg.json', 'res/vcpkg/**') }}
           restore-keys: |
-            vcpkg-x64-linux-u2604-${{ env.VCPKG_COMMIT_ID }}-
+            vcpkg-x64-linux-u2404-${{ env.VCPKG_COMMIT_ID }}-
 
       - name: Setup vcpkg
         uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
@@ -188,12 +188,12 @@ jobs:
           df -h
           python3 ./build.py --flutter --hwcodec --unix-file-copy-paste
           mkdir -p ./output
-          mv quinyxdesk-*.deb ./output/quinyxdesk-${{ env.VERSION }}-ubuntu26.04-amd64.deb
+          mv quinyxdesk-*.deb ./output/quinyxdesk-${{ env.VERSION }}-amd64.deb
           ls -l ./output
 
       - name: Upload deb
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: quinyxdesk-${{ env.VERSION }}-ubuntu26.04-amd64
+          name: quinyxdesk-${{ env.VERSION }}-amd64
           path: ./output/
           if-no-files-found: error

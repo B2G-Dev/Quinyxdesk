@@ -8,11 +8,11 @@ Acesso remoto da Quinyx Company para lousas, mesas digitais e computadores. É u
 
 | | Versão |
 |---|---|
-| QuinyxDesk (app) | **1.0.0** |
-| Baseado no RustDesk | **1.4.8** |
+| QuinyxDesk (app) | **1.1.0** |
+| Baseado no RustDesk | **1.5.1** |
 
 > [!IMPORTANT]
-> A versão do app fica em `flutter/pubspec.yaml` (`version`). A versão em `Cargo.toml` (1.4.8) **não deve ser alterada** junto: ela é enviada aos outros aparelhos na conexão e libera recursos conforme o número (área de transferência, transferência de arquivos, telas virtuais etc.). Ela só muda ao incorporar uma nova versão do RustDesk.
+> A versão do app fica em `flutter/pubspec.yaml` (`version`). A versão em `Cargo.toml` (1.5.1) **não deve ser alterada** junto: ela é enviada aos outros aparelhos na conexão e libera recursos conforme o número (área de transferência, transferência de arquivos, telas virtuais etc.). Ela só muda ao incorporar uma nova versão do RustDesk.
 
 ## Diferenças em relação ao RustDesk
 
@@ -27,9 +27,9 @@ Acesso remoto da Quinyx Company para lousas, mesas digitais e computadores. É u
 
 | Plataforma | Workflow | Artefato |
 |---|---|---|
-| Android | **Meu Build Android** ([meu-android.yml](.github/workflows/meu-android.yml)) | `quinyxdesk-1.0.0-<arch>.apk` (arm64-v8a, armeabi-v7a, x86_64) |
-| Windows | **Meu Build Windows** ([meu-windows.yml](.github/workflows/meu-windows.yml)) | `quinyxdesk-1.0.0-x86_64.exe` (portátil) e/ou `.msi` |
-| Linux | **Meu Build Linux** ([meu-linux.yml](.github/workflows/meu-linux.yml)) | `quinyxdesk-1.0.0-ubuntu26.04-amd64.deb` |
+| Android | **Meu Build Android** ([meu-android.yml](.github/workflows/meu-android.yml)) | `quinyxdesk-1.1.0-<arch>.apk` (arm64-v8a, armeabi-v7a, x86_64) |
+| Windows | **Meu Build Windows** ([meu-windows.yml](.github/workflows/meu-windows.yml)) | `quinyxdesk-1.1.0-x86_64.exe` (portátil) e/ou `.msi` |
+| Linux | **Meu Build Linux** ([meu-linux.yml](.github/workflows/meu-linux.yml)) | `quinyxdesk-1.1.0-amd64.deb` (Ubuntu 24.04 e 26.04) |
 
 Os builds de produção saem **somente** por esses workflows, executados manualmente em *Actions › Run workflow*. Os demais workflows (`flutter-*.yml`, `ci.yml` etc.) vieram do RustDesk e não são usados.
 
