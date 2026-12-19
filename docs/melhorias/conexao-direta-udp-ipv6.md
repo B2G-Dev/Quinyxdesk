@@ -26,6 +26,19 @@ Publicar o hbbs novo antes de distribuir este cliente. A ordem inversa não queb
 antigo os campos são descartados, e a rodada UDP espera 400 ms (ou metade do RTT, se ele passar de
 100 ms) pela resposta do teste de NAT, enquanto a rodada TCP paralela segue.
 
+## Compatibilidade com versões antigas
+
+Nenhuma versão deixa de conectar com o servidor novo. O ganho depende de quem é controlado:
+
+| Quem controla | PC controlado | Resultado |
+|---|---|---|
+| App 1.0.0, ou 1.1.0 sem estes padrões | Qualquer | Igual a antes: TCP direto ou relay. |
+| App com estes padrões | App 1.1.0 (base RustDesk 1.5.1) | UDP e IPv6 diretos antes do relay. |
+| App com estes padrões | App 1.0.0 (base RustDesk 1.4.8) | Igual a antes. O UDP punch da 1.4.8 não confirma a sonda da 1.5.1, então essas tentativas falham em até 3 s e a rodada TCP paralela segue. |
+
+Estes padrões entraram sem mudar o número da versão (1.1.0); vale subir a versão no próximo build.
+Atualizar primeiro os PCs que são acessados. Detalhes no documento do QuinyxDesk-Server.
+
 ## Como conferir no log de quem controla
 
 - `#1 UDP+TCP+IPv6 punch attempt ...`: os transportes oferecidos. Sem `UDP`, o teste de NAT via
